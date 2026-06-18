@@ -2,19 +2,18 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Joyce's Tabata 彈力帶舞蹈</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Joyce's Tabata</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap');
 
   :root {
     --bg: #0d0d14;
-    --bg2: #13131f;
-    --bg3: #1a1a2e;
     --work: #c084fc;
     --work-glow: #a855f780;
     --rest: #34d399;
     --rest-glow: #10b98180;
+    --countdown: #f59e0b;
     --text: #f0eeff;
     --muted: #6b6b8a;
     --card: #1e1e30;
@@ -28,112 +27,109 @@
     color: var(--text);
     font-family: 'Space Grotesk', sans-serif;
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
     overflow-x: hidden;
   }
 
-  /* Ambient background pulse */
+  /* Ambient glow */
   body::before {
     content: '';
     position: fixed;
-    top: 50%;
-    left: 50%;
+    top: 50%; left: 50%;
     transform: translate(-50%, -50%);
-    width: 600px;
-    height: 600px;
+    width: 80vw; height: 80vw;
     border-radius: 50%;
     background: radial-gradient(circle, var(--work-glow) 0%, transparent 70%);
     opacity: 0;
-    transition: opacity 0.8s ease, background 0.5s ease;
+    transition: opacity 0.8s, background 0.5s;
     pointer-events: none;
     z-index: 0;
   }
   body.state-work::before { opacity: 0.15; }
-  body.state-rest::before {
-    background: radial-gradient(circle, var(--rest-glow) 0%, transparent 70%);
-    opacity: 0.12;
-  }
+  body.state-rest::before { background: radial-gradient(circle, var(--rest-glow) 0%, transparent 70%); opacity: 0.12; }
+  body.state-countdown::before { background: radial-gradient(circle, #f59e0b40 0%, transparent 70%); opacity: 0.2; }
 
-  .container {
-    width: 100%;
-    max-width: 420px;
+  /* ── LAYOUT ───────────────────────────────────────── */
+  .app {
     position: relative;
     z-index: 1;
+    display: grid;
+    gap: 12px;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 12px;
   }
 
-  /* Header */
+  /* Phone: single column */
+  @media (max-width: 599px) {
+    .app { grid-template-columns: 1fr; }
+    .moves-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* Tablet / iPad: two column */
+  @media (min-width: 600px) {
+    .app {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .header       { grid-column: 1 / -1; }
+    .clock-wrap   { grid-column: 1; }
+    .side-panel   { grid-column: 2; display: flex; flex-direction: column; gap: 12px; }
+    .controls-row { grid-column: 1 / -1; }
+    .moves-section{ grid-column: 1 / -1; }
+    .moves-grid   { grid-template-columns: repeat(6, 1fr); }
+  }
+
+  /* ── HEADER ──────────────────────────────────────── */
   .header {
     text-align: center;
-    margin-bottom: 28px;
+    padding: 4px 0 0;
   }
   .header h1 {
-    font-size: 13px;
+    font-size: clamp(11px, 2vw, 13px);
     font-weight: 600;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .header .subtitle {
-    font-size: 11px;
-    color: #4a4a66;
-    letter-spacing: 0.1em;
   }
 
-  /* Round progress dots */
+  /* ── ROUND DOTS ──────────────────────────────────── */
   .rounds-row {
     display: flex;
     justify-content: center;
-    gap: 6px;
-    margin-bottom: 28px;
+    gap: 5px;
     flex-wrap: wrap;
+    padding: 4px 0;
   }
   .round-dot {
-    width: 8px;
-    height: 8px;
+    width: 8px; height: 8px;
     border-radius: 50%;
     background: var(--border);
-    transition: all 0.3s ease;
-    position: relative;
+    transition: all 0.3s;
   }
-  .round-dot.group-divider {
-    margin-right: 6px;
-  }
+  .round-dot.gap { margin-right: 6px; }
   .round-dot.done { background: var(--muted); }
-  .round-dot.current-work {
-    background: var(--work);
-    box-shadow: 0 0 8px var(--work-glow);
-    transform: scale(1.3);
-  }
-  .round-dot.current-rest {
-    background: var(--rest);
-    box-shadow: 0 0 8px var(--rest-glow);
-    transform: scale(1.3);
-  }
+  .round-dot.cur-work { background: var(--work); box-shadow: 0 0 8px var(--work-glow); transform: scale(1.4); }
+  .round-dot.cur-rest { background: var(--rest); box-shadow: 0 0 8px var(--rest-glow); transform: scale(1.4); }
 
-  /* Main clock card */
+  /* ── CLOCK CARD ──────────────────────────────────── */
   .clock-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 24px;
-    padding: 32px 24px;
+    padding: clamp(20px, 4vw, 32px) clamp(16px, 3vw, 24px);
     text-align: center;
-    margin-bottom: 16px;
     position: relative;
     overflow: hidden;
   }
   .clock-card::after {
     content: '';
     position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
+    top: 0; left: 0; right: 0; height: 1px;
     background: linear-gradient(90deg, transparent, var(--work), transparent);
-    opacity: 0;
-    transition: opacity 0.5s ease;
+    opacity: 0; transition: opacity 0.5s;
   }
   body.state-work .clock-card::after { opacity: 1; }
   body.state-rest .clock-card::after {
@@ -141,410 +137,456 @@
     opacity: 1;
   }
 
-  .state-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
     margin-bottom: 8px;
+    font-size: 10px;
     color: var(--muted);
-    transition: color 0.3s ease;
+    letter-spacing: 0.1em;
+  }
+  .meta-row strong { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-top: 1px; }
+
+  .state-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    margin-bottom: 8px; color: var(--muted);
+    transition: color 0.3s;
   }
   body.state-work .state-label { color: var(--work); }
   body.state-rest .state-label { color: var(--rest); }
+  body.state-countdown .state-label { color: var(--countdown); }
 
-  /* SVG ring */
+  /* Ring */
   .ring-wrap {
     position: relative;
-    width: 180px;
-    height: 180px;
+    width: clamp(140px, 40vw, 180px);
+    height: clamp(140px, 40vw, 180px);
     margin: 0 auto 16px;
   }
-  .ring-wrap svg {
-    transform: rotate(-90deg);
-  }
-  .ring-track {
-    fill: none;
-    stroke: var(--border);
-    stroke-width: 6;
-  }
+  .ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-track { fill: none; stroke: var(--border); stroke-width: 6; }
   .ring-progress {
-    fill: none;
-    stroke: var(--work);
-    stroke-width: 6;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.25s linear, stroke 0.5s ease;
+    fill: none; stroke: var(--work); stroke-width: 6; stroke-linecap: round;
+    transition: stroke-dashoffset 0.25s linear, stroke 0.5s;
   }
   body.state-rest .ring-progress { stroke: var(--rest); }
+  body.state-countdown .ring-progress { stroke: var(--countdown); }
 
   .time-display {
-    position: absolute;
-    top: 50%;
-    left: 50%;
+    position: absolute; top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     font-family: 'Space Mono', monospace;
-    font-size: 56px;
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1;
-    transition: color 0.3s ease;
+    font-size: clamp(40px, 12vw, 56px);
+    font-weight: 700; line-height: 1;
+    color: var(--text); transition: color 0.3s;
   }
   body.state-work .time-display { color: var(--work); }
   body.state-rest .time-display { color: var(--rest); }
+  body.state-countdown .time-display { color: var(--countdown); }
+
+  .pulse-ring {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%; height: 100%;
+    border-radius: 50%; border: 2px solid var(--work);
+    opacity: 0; pointer-events: none;
+  }
+  @keyframes ringPulse {
+    0%   { transform: translate(-50%,-50%) scale(1); opacity: 0.8; }
+    100% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; }
+  }
+  .pulse-ring.pulse { animation: ringPulse 0.4s ease-out; }
 
   /* Move info */
   .move-name {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 4px;
-    min-height: 28px;
-    transition: opacity 0.3s ease;
-  }
-  .move-desc {
-    font-size: 12px;
-    color: var(--muted);
-    min-height: 18px;
-  }
-  .next-label {
-    font-size: 11px;
-    color: #3a3a55;
-    margin-top: 12px;
-    letter-spacing: 0.08em;
-  }
-  .next-name {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 2px;
+    font-size: clamp(16px, 4vw, 20px);
+    font-weight: 700; color: var(--text);
+    margin-bottom: 6px; min-height: 26px;
   }
 
-  /* Set badge */
-  .set-badge {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    font-size: 11px;
-    color: var(--muted);
-    font-family: 'Space Mono', monospace;
-  }
-  .set-badge span {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  /* Round label */
-  .round-label {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
-  .round-label span {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-    margin-top: 1px;
-  }
-
-  /* Controls */
-  .controls {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .btn {
-    flex: 1;
-    padding: 14px;
-    border: none;
-    border-radius: 14px;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    letter-spacing: 0.05em;
-  }
-  .btn-primary {
-    background: var(--work);
-    color: #0d0d14;
-  }
-  body.state-rest .btn-primary { background: var(--rest); }
-  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-  .btn-primary:active { transform: translateY(0); }
-
-  .btn-secondary {
+  /* ── CUES PANEL (動作引導語) ─────────────────────── */
+  .cues-panel {
     background: var(--card);
     border: 1px solid var(--border);
-    color: var(--muted);
-    flex: 0 0 auto;
-    width: 52px;
-    padding: 14px 0;
-    font-size: 16px;
+    border-radius: 16px;
+    padding: 14px 16px;
   }
-  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+  .cues-title {
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .cue-item {
+    display: flex; align-items: flex-start;
+    gap: 8px; padding: 4px 0;
+    font-size: 12px; color: #a0a0c0;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.5;
+  }
+  .cue-item:last-child { border-bottom: none; }
+  .cue-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+  .cue-item.target { color: var(--work); }
+  body.state-rest .cue-item.target { color: var(--rest); }
 
-  .audio-note {
-    text-align: center;
+  /* ── NEXT MOVE CARD ──────────────────────────────── */
+  .next-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
     font-size: 11px;
-    color: var(--muted);
-    margin-bottom: 16px;
+  }
+  .next-card .lbl { color: var(--muted); letter-spacing: 0.1em; margin-bottom: 3px; }
+  .next-card .val { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* ── CONTROLS ────────────────────────────────────── */
+  .controls-row {
+    display: flex; gap: 10px;
+  }
+  .btn {
+    flex: 1; padding: 14px;
+    border: none; border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
     letter-spacing: 0.05em;
   }
+  .btn-primary { background: var(--work); color: #0d0d14; }
+  body.state-rest .btn-primary { background: var(--rest); }
+  body.state-countdown .btn-primary { background: var(--countdown); }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-secondary {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); flex: 0 0 52px;
+    font-size: 18px; padding: 14px 0;
+  }
 
-  /* Moves list */
+  .audio-note {
+    text-align: center; font-size: 11px;
+    color: var(--muted); letter-spacing: 0.05em;
+  }
+
+  /* ── MOVES GRID ──────────────────────────────────── */
+  .moves-section {}
   .moves-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
+    gap: 6px;
   }
   .move-chip {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 10px;
-    font-size: 10px;
-    color: var(--muted);
-    transition: all 0.3s ease;
-    line-height: 1.4;
+    padding: 8px 8px;
+    font-size: 10px; color: var(--muted);
+    transition: all 0.3s; line-height: 1.4;
   }
-  .move-chip .num {
-    font-family: 'Space Mono', monospace;
-    font-size: 9px;
-    color: #3a3a55;
-    margin-bottom: 2px;
-  }
-  .move-chip .name-short { color: var(--muted); }
-  .move-chip.active-work {
-    border-color: var(--work);
-    background: #2a1040;
-    color: var(--work);
-  }
-  .move-chip.active-work .num { color: var(--work-glow); }
-  .move-chip.active-rest {
-    border-color: var(--rest);
-    background: #0a2820;
-    color: var(--rest);
-  }
-  .move-chip.done-chip { opacity: 0.35; }
+  .move-chip .num { font-family: 'Space Mono', monospace; font-size: 9px; color: #3a3a55; margin-bottom: 2px; }
+  .move-chip.active-work { border-color: var(--work); background: #2a1040; color: var(--work); }
+  .move-chip.active-work .num { color: #a855f7; }
+  .move-chip.active-rest { border-color: var(--rest); background: #0a2820; color: var(--rest); }
+  .move-chip.done-chip { opacity: 0.3; }
 
-  /* Completion screen */
+  /* ── COUNTDOWN OVERLAY ───────────────────────────── */
+  .countdown-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: #0d0d14ee;
+    z-index: 100;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    text-align: center;
+  }
+  .countdown-overlay.show { display: flex; }
+  .countdown-num {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(80px, 25vw, 140px);
+    font-weight: 700; color: var(--countdown);
+    line-height: 1;
+    animation: countPop 0.3s ease-out;
+  }
+  @keyframes countPop {
+    0%   { transform: scale(1.4); opacity: 0.5; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+  .countdown-label {
+    font-size: 16px; color: var(--muted);
+    letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .countdown-move {
+    font-size: clamp(18px, 5vw, 24px);
+    font-weight: 700; color: var(--text);
+    margin-top: 4px;
+  }
+
+  /* ── COMPLETE SCREEN ─────────────────────────────── */
   .complete-screen {
     display: none;
-    text-align: center;
-    padding: 40px 24px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 24px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 24px; padding: 40px 24px; text-align: center;
   }
   .complete-screen.show { display: block; }
   .complete-icon { font-size: 48px; margin-bottom: 16px; }
   .complete-screen h2 { font-size: 24px; margin-bottom: 8px; color: var(--work); }
   .complete-screen p { font-size: 14px; color: var(--muted); line-height: 1.7; }
-  .complete-screen .stats {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin: 20px 0;
-  }
-  .stat { text-align: center; }
+  .stats { display: flex; justify-content: center; gap: 28px; margin: 20px 0; }
   .stat .val { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--text); }
   .stat .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.1em; }
-
-  /* Beep feedback */
-  .pulse-ring {
-    position: absolute;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    width: 180px; height: 180px;
-    border-radius: 50%;
-    border: 2px solid var(--work);
-    opacity: 0;
-    pointer-events: none;
-  }
-  @keyframes ringPulse {
-    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
-    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
-  }
-  .pulse-ring.pulse { animation: ringPulse 0.4s ease-out; }
-
-  @media (max-width: 400px) {
-    .time-display { font-size: 44px; }
-    .move-name { font-size: 16px; }
-    .moves-grid { grid-template-columns: 1fr 1fr; }
-  }
 </style>
 </head>
 <body class="state-idle">
-<div class="container">
+
+<!-- Countdown overlay -->
+<div class="countdown-overlay" id="countdownOverlay">
+  <div class="countdown-label">準備開始</div>
+  <div class="countdown-num" id="countdownNum">5</div>
+  <div class="countdown-move" id="countdownMove"></div>
+</div>
+
+<div class="app">
+
+  <!-- Header -->
   <div class="header">
-    <h1>Joyce's Tabata</h1>
-    <div class="subtitle">彈力帶舞蹈 · 12 分鐘 · 12 組</div>
+    <h1>Joyce's Tabata · 彈力帶舞蹈 · 12 分鐘</h1>
+    <div class="rounds-row" id="roundDots"></div>
   </div>
 
-  <!-- Round dots -->
-  <div class="rounds-row" id="roundDots"></div>
-
-  <!-- Main clock -->
-  <div class="clock-card" id="clockCard">
-    <div class="round-label">第幾輪<span id="roundLabel">—</span></div>
-    <div class="set-badge"><span id="setNum">—</span> / 12</div>
-
-    <div class="state-label" id="stateLabel">準備開始</div>
-
-    <div class="ring-wrap">
-      <svg width="180" height="180" viewBox="0 0 180 180">
-        <circle class="ring-track" cx="90" cy="90" r="80"/>
-        <circle class="ring-progress" id="ringProgress" cx="90" cy="90" r="80"
-          stroke-dasharray="502.65"
-          stroke-dashoffset="0"/>
-      </svg>
-      <div class="time-display" id="timeDisplay">45</div>
-      <div class="pulse-ring" id="pulseRing"></div>
+  <!-- Clock (left on tablet) -->
+  <div class="clock-wrap">
+    <div class="clock-card" id="clockCard">
+      <div class="meta-row">
+        <div>輪次<strong id="roundLabel">—</strong></div>
+        <div style="text-align:right">組數<strong><span id="setNum">—</span> / 12</strong></div>
+      </div>
+      <div class="state-label" id="stateLabel">準備開始</div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+          <circle class="ring-track" cx="90" cy="90" r="80"/>
+          <circle class="ring-progress" id="ringProgress" cx="90" cy="90" r="80"
+            stroke-dasharray="502.65" stroke-dashoffset="0"/>
+        </svg>
+        <div class="time-display" id="timeDisplay">45</div>
+        <div class="pulse-ring" id="pulseRing"></div>
+      </div>
+      <div class="move-name" id="moveName">準備好了嗎？</div>
     </div>
 
-    <div class="move-name" id="moveName">準備好了嗎？</div>
-    <div class="move-desc" id="moveDesc">按下開始，音樂響起 ♪</div>
-    <div class="next-label" id="nextLabel"></div>
-    <div class="next-name" id="nextName"></div>
+    <!-- Complete screen inside clock-wrap -->
+    <div class="complete-screen" id="completeScreen">
+      <div class="complete-icon">🎉</div>
+      <h2>完成！做得很棒</h2>
+      <div class="stats">
+        <div class="stat"><div class="val">12</div><div class="lbl">組完成</div></div>
+        <div class="stat"><div class="val">12</div><div class="lbl">分鐘</div></div>
+      </div>
+      <p>今天也為自己的身體付出了 ✨<br>貓貓也為你驕傲 🐱</p>
+    </div>
   </div>
 
-  <!-- Complete screen -->
-  <div class="complete-screen" id="completeScreen">
-    <div class="complete-icon">🎉</div>
-    <h2>完成了！做得很棒</h2>
-    <div class="stats">
-      <div class="stat"><div class="val">12</div><div class="lbl">組完成</div></div>
-      <div class="stat"><div class="val">12</div><div class="lbl">分鐘</div></div>
-      <div class="stat"><div class="val">~90</div><div class="lbl">大卡消耗</div></div>
+  <!-- Side panel (right on tablet) -->
+  <div class="side-panel">
+
+    <!-- Cues card -->
+    <div class="cues-panel" id="cuesPanel">
+      <div class="cues-title">動作引導</div>
+      <div id="cuesList"></div>
     </div>
-    <p>彈力帶舞蹈完成 ✨<br>今天也為自己的身體付出了</p>
+
+    <!-- Next move -->
+    <div class="next-card" id="nextCard">
+      <div class="lbl">下一組</div>
+      <div class="val" id="nextMoveName">—</div>
+    </div>
+
   </div>
 
   <!-- Controls -->
-  <div class="controls">
+  <div class="controls-row">
     <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">▶ 開始</button>
     <button class="btn btn-secondary" title="重置" onclick="resetTimer()">↺</button>
   </div>
-  <div class="audio-note">🔊 請開啟手機音量 · 換組時會語音報動作名稱</div>
+  <div class="audio-note">🔊 開啟手機音量 · 換組語音提示</div>
 
-  <!-- Moves grid -->
-  <div class="moves-grid" id="movesGrid"></div>
+  <!-- Moves overview -->
+  <div class="moves-section">
+    <div class="moves-grid" id="movesGrid"></div>
+  </div>
+
 </div>
 
 <script>
+// ── Move data with full cues from the reference card ──────────
 const MOVES = [
-  { name: "原地舞蹈踏步", short: "踏步暖身", desc: "像逛街那樣自然走 · 喚醒循環", round: 1 },
-  { name: "彈力帶划船", short: "划船", desc: "背部訓練 · 久坐設計師必練", round: 1 },
-  { name: "左右點步舞蹈", short: "點步舞", desc: "不跳躍 · 心率慢慢上來", round: 1 },
-  { name: "彈力帶肩推", short: "肩推", desc: "肩膀 + 核心穩定", round: 1 },
-  { name: "側步+彈力帶外展", short: "臀中肌", desc: "加強臀中肌 · 膝蓋穩定", round: 2 },
-  { name: "原地快走", short: "快走", desc: "不是跑步 · 維持節奏即可", round: 2 },
-  { name: "彈力帶推胸", short: "推胸", desc: "上半身推 · 平衡划船", round: 2 },
-  { name: "舞蹈畫圈動作", short: "畫圈舞", desc: "搭配音樂 · 神經系統放鬆", round: 2 },
-  { name: "彈力帶硬舉", short: "硬舉", desc: "臀腿後側 · 膝蓋壓力小", round: 3 },
-  { name: "側向踏步舞", short: "側踏舞", desc: "加入手部舞蹈動作", round: 3 },
-  { name: "二頭彎舉", short: "彎舉", desc: "手臂訓練", round: 3 },
-  { name: "原地走路收操", short: "收操緩和", desc: "慢慢降心率 · 你辦到了", round: 3 },
+  {
+    name: "原地舞蹈踏步", short: "踏步暖身", round: 1,
+    cues: [
+      { icon: "→", text: "自然踏步，手臂輕鬆擺動" },
+      { icon: "→", text: "像逛街的節奏即可" },
+      { icon: "🎯", text: "目標：喚醒心肺與循環", cls: "target" },
+    ]
+  },
+  {
+    name: "彈力帶划船", short: "划船", round: 1,
+    cues: [
+      { icon: "→", text: "背打直，肩膀放鬆" },
+      { icon: "→", text: "手肘往後拉，感受背部用力" },
+      { icon: "🎯", text: "目標：強化背部，改善久坐痠痛", cls: "target" },
+    ]
+  },
+  {
+    name: "左右點步舞蹈", short: "點步舞", round: 1,
+    cues: [
+      { icon: "→", text: "左右輕鬆點步伐，配合音樂擺動" },
+      { icon: "→", text: "不跳躍、不衝刺" },
+      { icon: "🎯", text: "目標：提升心率，增加節奏感", cls: "target" },
+    ]
+  },
+  {
+    name: "彈力帶肩推", short: "肩推", round: 1,
+    cues: [
+      { icon: "→", text: "彈力帶踩在腳下，手握兩端" },
+      { icon: "→", text: "從肩膀推起至頭頂" },
+      { icon: "🎯", text: "目標：訓練肩膀與核心穩定", cls: "target" },
+    ]
+  },
+  {
+    name: "側步＋彈力帶外展", short: "臀中肌", round: 2,
+    cues: [
+      { icon: "→", text: "彈力帶套在腳踝處" },
+      { icon: "→", text: "側步時腳往外打開，臀部出力" },
+      { icon: "🎯", text: "目標：強化臀中肌，保護膝蓋", cls: "target" },
+    ]
+  },
+  {
+    name: "原地快走", short: "快走", round: 2,
+    cues: [
+      { icon: "→", text: "自然擺動手臂，抬腿走動" },
+      { icon: "→", text: "不是跑步，維持舒服節奏" },
+      { icon: "🎯", text: "目標：提升心肺，穩定血糖", cls: "target" },
+    ]
+  },
+  {
+    name: "彈力帶推胸", short: "推胸", round: 2,
+    cues: [
+      { icon: "→", text: "彈力帶在背後，手往前推" },
+      { icon: "→", text: "胸口發力，肩膀放鬆" },
+      { icon: "🎯", text: "目標：訓練上半身推力", cls: "target" },
+    ]
+  },
+  {
+    name: "舞蹈畫圈動作", short: "畫圈舞", round: 2,
+    cues: [
+      { icon: "→", text: "手臂畫圈，身體跟著擺動" },
+      { icon: "→", text: "動作自由，放鬆肩膀與腰部" },
+      { icon: "🎯", text: "目標：放鬆神經系統，舒緩壓力", cls: "target" },
+    ]
+  },
+  {
+    name: "彈力帶硬舉", short: "硬舉", round: 3,
+    cues: [
+      { icon: "→", text: "雙腳踩住彈力帶，手握兩端" },
+      { icon: "→", text: "臀部往後推，背打直再站起" },
+      { icon: "🎯", text: "目標：強化臀腿後側，保護膝蓋", cls: "target" },
+    ]
+  },
+  {
+    name: "側向踏步舞", short: "側踏舞", round: 3,
+    cues: [
+      { icon: "→", text: "左右側踏步，搭配手部擺動" },
+      { icon: "→", text: "保持節奏，身體微下坐" },
+      { icon: "🎯", text: "目標：提升協調與心肺耐力", cls: "target" },
+    ]
+  },
+  {
+    name: "二頭彎舉", short: "彎舉", round: 3,
+    cues: [
+      { icon: "→", text: "雙腳踩住彈力帶，手握兩端" },
+      { icon: "→", text: "手肘貼身，向上彎舉" },
+      { icon: "🎯", text: "目標：訓練手臂肌肉", cls: "target" },
+    ]
+  },
+  {
+    name: "原地走路收操", short: "收操緩和", round: 3,
+    cues: [
+      { icon: "→", text: "放慢速度，深呼吸" },
+      { icon: "→", text: "讓心率慢慢下降" },
+      { icon: "🎯", text: "目標：收操放鬆，幫助恢復", cls: "target" },
+    ]
+  },
 ];
 
 const WORK_SECS = 45;
 const REST_SECS = 15;
+const PRE_SECS  = 5;     // 開始前倒數
 const TOTAL_SETS = 12;
-const CIRCUMFERENCE = 2 * Math.PI * 80; // 502.65
+const CIRCUMFERENCE = 502.65;
 
-let currentSet = 0;     // 0-indexed
+let currentSet = 0;
 let isWork = true;
 let timeLeft = WORK_SECS;
 let running = false;
 let interval = null;
-let totalDuration = 0;
+let preCountdown = false;  // 是否在預備倒數中
+let preTimeLeft = PRE_SECS;
 
-// ── Audio Engine ──────────────────────────────────────────────
+// ── Audio ────────────────────────────────────────────────────
 let audioCtx = null;
 function getAudioCtx() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
-
 function tone(freq, dur, vol = 0.5) {
   try {
     const ctx = getAudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = 'sine';
-    osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine'; osc.frequency.value = freq;
     gain.gain.setValueAtTime(vol, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + dur);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + dur);
   } catch(e) {}
 }
-
-// Speech synthesis helper
 function speak(text) {
   try {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-TW';
-    u.rate = 0.9;
-    u.pitch = 1.0;
-    u.volume = 1;
+    u.lang = 'zh-TW'; u.rate = 0.9; u.pitch = 1.0; u.volume = 1;
     window.speechSynthesis.speak(u);
   } catch(e) {}
 }
-
-// ── Sound Cues ────────────────────────────────────────────────
-
-// 換到運動：一聲短促高音
-function beepWork() { tone(880, 0.15, 0.5); }
-
-// 換到休息：一聲短促低音
-function beepRest() { tone(440, 0.2, 0.5); }
-
-// 倒數 3-2-1：中性短滴聲，三聲一樣
+function beepWork()      { tone(880, 0.15, 0.5); }
+function beepRest()      { tone(440, 0.20, 0.5); }
 function beepCountdown() { tone(660, 0.08, 0.4); }
+function beepPre()       { tone(550, 0.08, 0.35); }  // 預備倒數音，稍低
+function beepPreGo()     { tone(880, 0.15, 0.55); setTimeout(() => tone(1100, 0.2, 0.5), 160); }
+function beepFinish()    { tone(660, 0.15, 0.5); setTimeout(() => tone(880, 0.25, 0.5), 200); }
 
-// 完成：兩聲提示
-function beepFinish() {
-  tone(660, 0.15, 0.5);
-  setTimeout(() => tone(880, 0.25, 0.5), 200);
-}
-
+// ── UI helpers ───────────────────────────────────────────────
 function pulseRing() {
   const el = document.getElementById('pulseRing');
-  el.classList.remove('pulse');
-  void el.offsetWidth;
-  el.classList.add('pulse');
+  el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
 }
 
 function buildUI() {
-  // Dots
+  // dots
   const dotsEl = document.getElementById('roundDots');
   dotsEl.innerHTML = '';
   for (let i = 0; i < TOTAL_SETS; i++) {
     const d = document.createElement('div');
-    d.className = 'round-dot' + (i === 3 || i === 7 ? ' group-divider' : '');
-    d.id = `dot-${i}`;
-    dotsEl.appendChild(d);
+    d.className = 'round-dot' + (i === 3 || i === 7 ? ' gap' : '');
+    d.id = `dot-${i}`; dotsEl.appendChild(d);
   }
-
-  // Moves grid
+  // chips
   const grid = document.getElementById('movesGrid');
   grid.innerHTML = '';
   MOVES.forEach((m, i) => {
     const chip = document.createElement('div');
-    chip.className = 'move-chip';
-    chip.id = `chip-${i}`;
-    chip.innerHTML = `<div class="num">第 ${i+1} 組</div><div class="name-short">${m.short}</div>`;
+    chip.className = 'move-chip'; chip.id = `chip-${i}`;
+    chip.innerHTML = `<div class="num">${i+1}</div><div>${m.short}</div>`;
     grid.appendChild(chip);
   });
 }
@@ -553,107 +595,145 @@ function updateDots() {
   for (let i = 0; i < TOTAL_SETS; i++) {
     const d = document.getElementById(`dot-${i}`);
     if (!d) continue;
-    d.className = 'round-dot' + (i === 3 || i === 7 ? ' group-divider' : '');
+    d.className = 'round-dot' + (i === 3 || i === 7 ? ' gap' : '');
     if (i < currentSet) d.classList.add('done');
-    else if (i === currentSet) d.classList.add(isWork ? 'current-work' : 'current-rest');
+    else if (i === currentSet) d.classList.add(isWork ? 'cur-work' : 'cur-rest');
   }
 }
 
 function updateChips() {
   MOVES.forEach((_, i) => {
-    const chip = document.getElementById(`chip-${i}`);
-    if (!chip) return;
-    chip.className = 'move-chip';
-    if (i < currentSet) chip.classList.add('done-chip');
-    else if (i === currentSet) chip.classList.add(isWork ? 'active-work' : 'active-rest');
+    const c = document.getElementById(`chip-${i}`);
+    if (!c) return;
+    c.className = 'move-chip';
+    if (i < currentSet) c.classList.add('done-chip');
+    else if (i === currentSet) c.classList.add(isWork ? 'active-work' : 'active-rest');
   });
 }
 
-function updateRing() {
-  const total = isWork ? WORK_SECS : REST_SECS;
-  const progress = timeLeft / total;
-  const offset = CIRCUMFERENCE * (1 - progress);
+function updateCues() {
+  const list = document.getElementById('cuesList');
+  if (preCountdown) {
+    list.innerHTML = `<div class="cue-item"><span class="cue-icon">⏱</span><span>準備好彈力帶，站到位置上</span></div>`;
+    return;
+  }
+  const move = isWork ? MOVES[currentSet] : (currentSet + 1 < TOTAL_SETS ? MOVES[currentSet + 1] : null);
+  if (!move) { list.innerHTML = ''; return; }
+  const title = isWork ? '' : `<div class="cues-title" style="margin-bottom:6px">下一組動作提示</div>`;
+  list.innerHTML = title + move.cues.map(c =>
+    `<div class="cue-item ${c.cls||''}"><span class="cue-icon">${c.icon}</span><span>${c.text}</span></div>`
+  ).join('');
+}
+
+function updateRing(secs, total) {
+  const offset = CIRCUMFERENCE * (1 - secs / total);
   document.getElementById('ringProgress').style.strokeDashoffset = offset;
 }
 
 function updateDisplay() {
-  document.getElementById('timeDisplay').textContent = String(timeLeft).padStart(2, '0');
-  document.getElementById('stateLabel').textContent = isWork ? '⚡ 動起來' : '✦ 休息';
-
+  const roundNames = { 1: '第一輪', 2: '第二輪', 3: '第三輪' };
   const move = MOVES[currentSet] || {};
-  document.getElementById('moveName').textContent = isWork ? (move.name || '') : '放鬆呼吸 ・ 調整好';
-  document.getElementById('moveDesc').textContent = isWork ? (move.desc || '') : '下一組：' + (MOVES[currentSet + 1]?.name || '完成！');
 
-  const nextSet = isWork ? currentSet : currentSet + 1;
-  if (nextSet < TOTAL_SETS && !isWork) {
-    document.getElementById('nextLabel').textContent = '即將開始';
-    document.getElementById('nextName').textContent = MOVES[nextSet]?.name || '';
-  } else {
-    document.getElementById('nextLabel').textContent = '';
-    document.getElementById('nextName').textContent = '';
+  if (preCountdown) {
+    document.getElementById('timeDisplay').textContent = String(preTimeLeft).padStart(2, '0');
+    document.getElementById('stateLabel').textContent = '準備';
+    document.getElementById('moveName').textContent = MOVES[0].name;
+    document.getElementById('roundLabel').textContent = '第一輪';
+    document.getElementById('setNum').textContent = '1';
+    document.getElementById('nextMoveName').textContent = '—';
+    updateRing(preTimeLeft, PRE_SECS);
+    updateCues();
+    return;
   }
 
-  const roundNames = { 1: '第一輪', 2: '第二輪', 3: '第三輪' };
+  document.getElementById('timeDisplay').textContent = String(timeLeft).padStart(2, '0');
+  document.getElementById('stateLabel').textContent = isWork ? '⚡ 動起來' : '✦ 休息';
+  document.getElementById('moveName').textContent = isWork ? move.name : '放鬆呼吸';
   document.getElementById('roundLabel').textContent = roundNames[move.round] || '—';
   document.getElementById('setNum').textContent = currentSet + 1;
 
-  updateRing();
+  const nextIdx = isWork ? currentSet + 1 : currentSet + 1;
+  document.getElementById('nextMoveName').textContent =
+    (nextIdx < TOTAL_SETS) ? MOVES[nextIdx].name : (isWork ? '休息後收操' : '完成！');
+
+  updateRing(timeLeft, isWork ? WORK_SECS : REST_SECS);
   updateDots();
   updateChips();
+  updateCues();
 }
 
-function setBodyState(state) {
-  document.body.className = 'state-' + state;
+function setBodyState(s) { document.body.className = 'state-' + s; }
+
+// ── Pre-countdown ────────────────────────────────────────────
+function showCountdownOverlay(n) {
+  const ov = document.getElementById('countdownOverlay');
+  const numEl = document.getElementById('countdownNum');
+  const moveEl = document.getElementById('countdownMove');
+  ov.classList.add('show');
+  numEl.textContent = n;
+  // force reflow for animation replay
+  numEl.style.animation = 'none'; void numEl.offsetWidth; numEl.style.animation = '';
+  moveEl.textContent = n === 0 ? MOVES[0].name : `第 1 組：${MOVES[0].name}`;
+}
+function hideCountdownOverlay() {
+  document.getElementById('countdownOverlay').classList.remove('show');
 }
 
+// ── Main tick ─────────────────────────────────────────────────
 function tick() {
+  if (preCountdown) {
+    preTimeLeft--;
+    showCountdownOverlay(preTimeLeft);
+    beepPre();
+    updateDisplay();
+    if (preTimeLeft <= 0) {
+      hideCountdownOverlay();
+      preCountdown = false;
+      setBodyState('work');
+      beepPreGo();
+      setTimeout(() => speak(MOVES[0].name), 200);
+      updateDisplay();
+    }
+    return;
+  }
+
   timeLeft--;
-  totalDuration++;
   updateDisplay();
 
-  // Countdown beeps at 3, 2, 1
-  if (timeLeft <= 3 && timeLeft > 0) {
-    beepCountdown();
-  }
+  if (timeLeft <= 3 && timeLeft > 0) beepCountdown();
 
   if (timeLeft <= 0) {
     pulseRing();
     if (isWork) {
-      isWork = false;
-      timeLeft = REST_SECS;
-      setBodyState('rest');
-      beepRest();
-      setTimeout(() => speak('休息'), 150);
+      isWork = false; timeLeft = REST_SECS;
+      setBodyState('rest'); beepRest();
+      const nextName = currentSet + 1 < TOTAL_SETS ? MOVES[currentSet + 1].name : '最後一組';
+      setTimeout(() => speak(`休息，下一組${nextName}`), 150);
     } else {
       currentSet++;
-      if (currentSet >= TOTAL_SETS) {
-        finishWorkout();
-        return;
-      }
-      isWork = true;
-      timeLeft = WORK_SECS;
-      setBodyState('work');
-      beepWork();
-      setTimeout(() => speak(MOVES[currentSet]?.name || '開始'), 250);
+      if (currentSet >= TOTAL_SETS) { finishWorkout(); return; }
+      isWork = true; timeLeft = WORK_SECS;
+      setBodyState('work'); beepWork();
+      setTimeout(() => speak(MOVES[currentSet].name), 250);
     }
     updateDisplay();
   }
 }
 
+// ── Controls ──────────────────────────────────────────────────
 function toggleTimer() {
   if (running) {
-    // Pause
-    clearInterval(interval);
-    running = false;
+    clearInterval(interval); running = false;
+    hideCountdownOverlay(); preCountdown = false;
     document.getElementById('startBtn').textContent = '▶ 繼續';
     setBodyState('idle');
   } else {
-    // Start / resume
-    if (currentSet === 0 && isWork && timeLeft === WORK_SECS) {
-      // Fresh start
-      beepWork();
-      setBodyState('work');
-      setTimeout(() => speak(MOVES[0].name), 300);
+    if (currentSet === 0 && isWork && timeLeft === WORK_SECS && !preCountdown) {
+      // Fresh start → pre-countdown
+      preCountdown = true;
+      preTimeLeft = PRE_SECS;
+      setBodyState('countdown');
+      showCountdownOverlay(PRE_SECS);
     }
     running = true;
     document.getElementById('startBtn').textContent = '⏸ 暫停';
@@ -663,12 +743,10 @@ function toggleTimer() {
 }
 
 function resetTimer() {
-  clearInterval(interval);
-  running = false;
-  currentSet = 0;
-  isWork = true;
-  timeLeft = WORK_SECS;
-  totalDuration = 0;
+  clearInterval(interval); running = false;
+  preCountdown = false; preTimeLeft = PRE_SECS;
+  currentSet = 0; isWork = true; timeLeft = WORK_SECS;
+  hideCountdownOverlay();
   setBodyState('idle');
   document.getElementById('startBtn').textContent = '▶ 開始';
   document.getElementById('startBtn').style.display = '';
@@ -678,15 +756,12 @@ function resetTimer() {
 }
 
 function finishWorkout() {
-  clearInterval(interval);
-  running = false;
-  setBodyState('idle');
-  beepFinish();
-  setTimeout(() => speak('完成！做得很棒！'), 800);
+  clearInterval(interval); running = false;
+  setBodyState('idle'); beepFinish();
+  setTimeout(() => speak('完成！今天做得很棒！'), 600);
   document.getElementById('clockCard').style.display = 'none';
   document.getElementById('startBtn').style.display = 'none';
   document.getElementById('completeScreen').classList.add('show');
-  // Update dots all done
   for (let i = 0; i < TOTAL_SETS; i++) {
     const d = document.getElementById(`dot-${i}`);
     if (d) { d.className = 'round-dot'; d.classList.add('done'); }
@@ -696,9 +771,7 @@ function finishWorkout() {
 }
 
 // Init
-buildUI();
-updateDisplay();
-setBodyState('idle');
+buildUI(); updateDisplay(); setBodyState('idle');
 </script>
 </body>
 </html>
