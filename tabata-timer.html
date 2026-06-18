@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joyce's Tabata 彈力帶舞蹈</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0d0d14;
+    --bg2: #13131f;
+    --bg3: #1a1a2e;
+    --work: #c084fc;
+    --work-glow: #a855f780;
+    --rest: #34d399;
+    --rest-glow: #10b98180;
+    --text: #f0eeff;
+    --muted: #6b6b8a;
+    --card: #1e1e30;
+    --border: #2a2a42;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background pulse */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--work-glow) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.8s ease, background 0.5s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body.state-work::before { opacity: 0.15; }
+  body.state-rest::before {
+    background: radial-gradient(circle, var(--rest-glow) 0%, transparent 70%);
+    opacity: 0.12;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .header h1 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .header .subtitle {
+    font-size: 11px;
+    color: #4a4a66;
+    letter-spacing: 0.1em;
+  }
+
+  /* Round progress dots */
+  .rounds-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .round-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s ease;
+    position: relative;
+  }
+  .round-dot.group-divider {
+    margin-right: 6px;
+  }
+  .round-dot.done { background: var(--muted); }
+  .round-dot.current-work {
+    background: var(--work);
+    box-shadow: 0 0 8px var(--work-glow);
+    transform: scale(1.3);
+  }
+  .round-dot.current-rest {
+    background: var(--rest);
+    box-shadow: 0 0 8px var(--rest-glow);
+    transform: scale(1.3);
+  }
+
+  /* Main clock card */
+  .clock-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .clock-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--work), transparent);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  body.state-work .clock-card::after { opacity: 1; }
+  body.state-rest .clock-card::after {
+    background: linear-gradient(90deg, transparent, var(--rest), transparent);
+    opacity: 1;
+  }
+
+  .state-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    color: var(--muted);
+    transition: color 0.3s ease;
+  }
+  body.state-work .state-label { color: var(--work); }
+  body.state-rest .state-label { color: var(--rest); }
+
+  /* SVG ring */
+  .ring-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 16px;
+  }
+  .ring-wrap svg {
+    transform: rotate(-90deg);
+  }
+  .ring-track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 6;
+  }
+  .ring-progress {
+    fill: none;
+    stroke: var(--work);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.25s linear, stroke 0.5s ease;
+  }
+  body.state-rest .ring-progress { stroke: var(--rest); }
+
+  .time-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    transition: color 0.3s ease;
+  }
+  body.state-work .time-display { color: var(--work); }
+  body.state-rest .time-display { color: var(--rest); }
+
+  /* Move info */
+  .move-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    min-height: 28px;
+    transition: opacity 0.3s ease;
+  }
+  .move-desc {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+  .next-label {
+    font-size: 11px;
+    color: #3a3a55;
+    margin-top: 12px;
+    letter-spacing: 0.08em;
+  }
+  .next-name {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Set badge */
+  .set-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .set-badge span {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Round label */
+  .round-label {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .round-label span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 1px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.05em;
+  }
+  .btn-primary {
+    background: var(--work);
+    color: #0d0d14;
+  }
+  body.state-rest .btn-primary { background: var(--rest); }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    flex: 0 0 auto;
+    width: 52px;
+    padding: 14px 0;
+    font-size: 16px;
+  }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  .audio-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Moves list */
+  .moves-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .move-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 10px;
+    color: var(--muted);
+    transition: all 0.3s ease;
+    line-height: 1.4;
+  }
+  .move-chip .num {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: #3a3a55;
+    margin-bottom: 2px;
+  }
+  .move-chip .name-short { color: var(--muted); }
+  .move-chip.active-work {
+    border-color: var(--work);
+    background: #2a1040;
+    color: var(--work);
+  }
+  .move-chip.active-work .num { color: var(--work-glow); }
+  .move-chip.active-rest {
+    border-color: var(--rest);
+    background: #0a2820;
+    color: var(--rest);
+  }
+  .move-chip.done-chip { opacity: 0.35; }
+
+  /* Completion screen */
+  .complete-screen {
+    display: none;
+    text-align: center;
+    padding: 40px 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+  }
+  .complete-screen.show { display: block; }
+  .complete-icon { font-size: 48px; margin-bottom: 16px; }
+  .complete-screen h2 { font-size: 24px; margin-bottom: 8px; color: var(--work); }
+  .complete-screen p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .complete-screen .stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 20px 0;
+  }
+  .stat { text-align: center; }
+  .stat .val { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--text); }
+  .stat .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.1em; }
+
+  /* Beep feedback */
+  .pulse-ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    border: 2px solid var(--work);
+    opacity: 0;
+    pointer-events: none;
+  }
+  @keyframes ringPulse {
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+  }
+  .pulse-ring.pulse { animation: ringPulse 0.4s ease-out; }
+
+  @media (max-width: 400px) {
+    .time-display { font-size: 44px; }
+    .move-name { font-size: 16px; }
+    .moves-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body class="state-idle">
+<div class="container">
+  <div class="header">
+    <h1>Joyce's Tabata</h1>
+    <div class="subtitle">彈力帶舞蹈 · 12 分鐘 · 12 組</div>
+  </div>
+
+  <!-- Round dots -->
+  <div class="rounds-row" id="roundDots"></div>
+
+  <!-- Main clock -->
+  <div class="clock-card" id="clockCard">
+    <div class="round-label">第幾輪<span id="roundLabel">—</span></div>
+    <div class="set-badge"><span id="setNum">—</span> / 12</div>
+
+    <div class="state-label" id="stateLabel">準備開始</div>
+
+    <div class="ring-wrap">
+      <svg width="180" height="180" viewBox="0 0 180 180">
+        <circle class="ring-track" cx="90" cy="90" r="80"/>
+        <circle class="ring-progress" id="ringProgress" cx="90" cy="90" r="80"
+          stroke-dasharray="502.65"
+          stroke-dashoffset="0"/>
+      </svg>
+      <div class="time-display" id="timeDisplay">45</div>
+      <div class="pulse-ring" id="pulseRing"></div>
+    </div>
+
+    <div class="move-name" id="moveName">準備好了嗎？</div>
+    <div class="move-desc" id="moveDesc">按下開始，音樂響起 ♪</div>
+    <div class="next-label" id="nextLabel"></div>
+    <div class="next-name" id="nextName"></div>
+  </div>
+
+  <!-- Complete screen -->
+  <div class="complete-screen" id="completeScreen">
+    <div class="complete-icon">🎉</div>
+    <h2>完成了！做得很棒</h2>
+    <div class="stats">
+      <div class="stat"><div class="val">12</div><div class="lbl">組完成</div></div>
+      <div class="stat"><div class="val">12</div><div class="lbl">分鐘</div></div>
+      <div class="stat"><div class="val">~90</div><div class="lbl">大卡消耗</div></div>
+    </div>
+    <p>彈力帶舞蹈完成 ✨<br>今天也為自己的身體付出了</p>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">▶ 開始</button>
+    <button class="btn btn-secondary" title="重置" onclick="resetTimer()">↺</button>
+  </div>
+  <div class="audio-note">🔊 請開啟手機音量 · 換組時會語音報動作名稱</div>
+
+  <!-- Moves grid -->
+  <div class="moves-grid" id="movesGrid"></div>
+</div>
+
+<script>
+const MOVES = [
+  { name: "原地舞蹈踏步", short: "踏步暖身", desc: "像逛街那樣自然走 · 喚醒循環", round: 1 },
+  { name: "彈力帶划船", short: "划船", desc: "背部訓練 · 久坐設計師必練", round: 1 },
+  { name: "左右點步舞蹈", short: "點步舞", desc: "不跳躍 · 心率慢慢上來", round: 1 },
+  { name: "彈力帶肩推", short: "肩推", desc: "肩膀 + 核心穩定", round: 1 },
+  { name: "側步+彈力帶外展", short: "臀中肌", desc: "加強臀中肌 · 膝蓋穩定", round: 2 },
+  { name: "原地快走", short: "快走", desc: "不是跑步 · 維持節奏即可", round: 2 },
+  { name: "彈力帶推胸", short: "推胸", desc: "上半身推 · 平衡划船", round: 2 },
+  { name: "舞蹈畫圈動作", short: "畫圈舞", desc: "搭配音樂 · 神經系統放鬆", round: 2 },
+  { name: "彈力帶硬舉", short: "硬舉", desc: "臀腿後側 · 膝蓋壓力小", round: 3 },
+  { name: "側向踏步舞", short: "側踏舞", desc: "加入手部舞蹈動作", round: 3 },
+  { name: "二頭彎舉", short: "彎舉", desc: "手臂訓練", round: 3 },
+  { name: "原地走路收操", short: "收操緩和", desc: "慢慢降心率 · 你辦到了", round: 3 },
+];
+
+const WORK_SECS = 45;
+const REST_SECS = 15;
+const TOTAL_SETS = 12;
+const CIRCUMFERENCE = 2 * Math.PI * 80; // 502.65
+
+let currentSet = 0;     // 0-indexed
+let isWork = true;
+let timeLeft = WORK_SECS;
+let running = false;
+let interval = null;
+let totalDuration = 0;
+
+// ── Audio Engine ──────────────────────────────────────────────
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(freq, dur, vol = 0.5) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+
+// Speech synthesis helper
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    u.rate = 0.9;
+    u.pitch = 1.0;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+// ── Sound Cues ────────────────────────────────────────────────
+
+// 換到運動：一聲短促高音
+function beepWork() { tone(880, 0.15, 0.5); }
+
+// 換到休息：一聲短促低音
+function beepRest() { tone(440, 0.2, 0.5); }
+
+// 倒數 3-2-1：中性短滴聲，三聲一樣
+function beepCountdown() { tone(660, 0.08, 0.4); }
+
+// 完成：兩聲提示
+function beepFinish() {
+  tone(660, 0.15, 0.5);
+  setTimeout(() => tone(880, 0.25, 0.5), 200);
+}
+
+function pulseRing() {
+  const el = document.getElementById('pulseRing');
+  el.classList.remove('pulse');
+  void el.offsetWidth;
+  el.classList.add('pulse');
+}
+
+function buildUI() {
+  // Dots
+  const dotsEl = document.getElementById('roundDots');
+  dotsEl.innerHTML = '';
+  for (let i = 0; i < TOTAL_SETS; i++) {
+    const d = document.createElement('div');
+    d.className = 'round-dot' + (i === 3 || i === 7 ? ' group-divider' : '');
+    d.id = `dot-${i}`;
+    dotsEl.appendChild(d);
+  }
+
+  // Moves grid
+  const grid = document.getElementById('movesGrid');
+  grid.innerHTML = '';
+  MOVES.forEach((m, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'move-chip';
+    chip.id = `chip-${i}`;
+    chip.innerHTML = `<div class="num">第 ${i+1} 組</div><div class="name-short">${m.short}</div>`;
+    grid.appendChild(chip);
+  });
+}
+
+function updateDots() {
+  for (let i = 0; i < TOTAL_SETS; i++) {
+    const d = document.getElementById(`dot-${i}`);
+    if (!d) continue;
+    d.className = 'round-dot' + (i === 3 || i === 7 ? ' group-divider' : '');
+    if (i < currentSet) d.classList.add('done');
+    else if (i === currentSet) d.classList.add(isWork ? 'current-work' : 'current-rest');
+  }
+}
+
+function updateChips() {
+  MOVES.forEach((_, i) => {
+    const chip = document.getElementById(`chip-${i}`);
+    if (!chip) return;
+    chip.className = 'move-chip';
+    if (i < currentSet) chip.classList.add('done-chip');
+    else if (i === currentSet) chip.classList.add(isWork ? 'active-work' : 'active-rest');
+  });
+}
+
+function updateRing() {
+  const total = isWork ? WORK_SECS : REST_SECS;
+  const progress = timeLeft / total;
+  const offset = CIRCUMFERENCE * (1 - progress);
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+}
+
+function updateDisplay() {
+  document.getElementById('timeDisplay').textContent = String(timeLeft).padStart(2, '0');
+  document.getElementById('stateLabel').textContent = isWork ? '⚡ 動起來' : '✦ 休息';
+
+  const move = MOVES[currentSet] || {};
+  document.getElementById('moveName').textContent = isWork ? (move.name || '') : '放鬆呼吸 ・ 調整好';
+  document.getElementById('moveDesc').textContent = isWork ? (move.desc || '') : '下一組：' + (MOVES[currentSet + 1]?.name || '完成！');
+
+  const nextSet = isWork ? currentSet : currentSet + 1;
+  if (nextSet < TOTAL_SETS && !isWork) {
+    document.getElementById('nextLabel').textContent = '即將開始';
+    document.getElementById('nextName').textContent = MOVES[nextSet]?.name || '';
+  } else {
+    document.getElementById('nextLabel').textContent = '';
+    document.getElementById('nextName').textContent = '';
+  }
+
+  const roundNames = { 1: '第一輪', 2: '第二輪', 3: '第三輪' };
+  document.getElementById('roundLabel').textContent = roundNames[move.round] || '—';
+  document.getElementById('setNum').textContent = currentSet + 1;
+
+  updateRing();
+  updateDots();
+  updateChips();
+}
+
+function setBodyState(state) {
+  document.body.className = 'state-' + state;
+}
+
+function tick() {
+  timeLeft--;
+  totalDuration++;
+  updateDisplay();
+
+  // Countdown beeps at 3, 2, 1
+  if (timeLeft <= 3 && timeLeft > 0) {
+    beepCountdown();
+  }
+
+  if (timeLeft <= 0) {
+    pulseRing();
+    if (isWork) {
+      isWork = false;
+      timeLeft = REST_SECS;
+      setBodyState('rest');
+      beepRest();
+      setTimeout(() => speak('休息'), 150);
+    } else {
+      currentSet++;
+      if (currentSet >= TOTAL_SETS) {
+        finishWorkout();
+        return;
+      }
+      isWork = true;
+      timeLeft = WORK_SECS;
+      setBodyState('work');
+      beepWork();
+      setTimeout(() => speak(MOVES[currentSet]?.name || '開始'), 250);
+    }
+    updateDisplay();
+  }
+}
+
+function toggleTimer() {
+  if (running) {
+    // Pause
+    clearInterval(interval);
+    running = false;
+    document.getElementById('startBtn').textContent = '▶ 繼續';
+    setBodyState('idle');
+  } else {
+    // Start / resume
+    if (currentSet === 0 && isWork && timeLeft === WORK_SECS) {
+      // Fresh start
+      beepWork();
+      setBodyState('work');
+      setTimeout(() => speak(MOVES[0].name), 300);
+    }
+    running = true;
+    document.getElementById('startBtn').textContent = '⏸ 暫停';
+    interval = setInterval(tick, 1000);
+    updateDisplay();
+  }
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  currentSet = 0;
+  isWork = true;
+  timeLeft = WORK_SECS;
+  totalDuration = 0;
+  setBodyState('idle');
+  document.getElementById('startBtn').textContent = '▶ 開始';
+  document.getElementById('startBtn').style.display = '';
+  document.getElementById('completeScreen').classList.remove('show');
+  document.getElementById('clockCard').style.display = '';
+  updateDisplay();
+}
+
+function finishWorkout() {
+  clearInterval(interval);
+  running = false;
+  setBodyState('idle');
+  beepFinish();
+  setTimeout(() => speak('完成！做得很棒！'), 800);
+  document.getElementById('clockCard').style.display = 'none';
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('completeScreen').classList.add('show');
+  // Update dots all done
+  for (let i = 0; i < TOTAL_SETS; i++) {
+    const d = document.getElementById(`dot-${i}`);
+    if (d) { d.className = 'round-dot'; d.classList.add('done'); }
+    const c = document.getElementById(`chip-${i}`);
+    if (c) { c.className = 'move-chip done-chip'; }
+  }
+}
+
+// Init
+buildUI();
+updateDisplay();
+setBodyState('idle');
+</script>
+</body>
+</html>
